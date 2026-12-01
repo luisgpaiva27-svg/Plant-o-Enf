@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plantão Enf — Gestão & Cuidados</title>
+  <meta name="theme-color" content="#0f766e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Plantão Enf">
+
+  <link rel="icon" type="image/jpeg" sizes="512x512" href="./icon-512.png.jpg">
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png.jpg">
+
+  <script>
+    (function setupManifest() {
+      const iconUrl = new URL("./icon-512.png.jpg", window.location.href).href;
+      const manifest = {
+        name: "Plantão Enf — Gestão & Cuidados",
+        short_name: "Plantão Enf",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        background_color: "#0f766e",
+        theme_color: "#0f766e",
+        icons: [
+          {
+            src: iconUrl,
+            sizes: "512x512",
+            type: "image/jpeg",
+            purpose: "any"
+          }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+  </script>
+
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body {
+      user-select: none;
+    }
+    input, select, textarea {
+      user-select: text;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tab-content { display: none; }
+    .tab-content.active { display: flex; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-2 sm:p-4 min-h-screen flex flex-col">
+
+  <!-- CARD PRINCIPAL DO APLICATIVO -->
+  <div class="max-w-xl mx-auto w-full bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-lg flex flex-col overflow-hidden">
+    
+    <!-- HEADER -->
+    <header class="p-3 sm:p-4 bg-[var(--card)] border-b border-[var(--border)] flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-700 to-emerald-600 text-white flex items-center justify-center shadow" aria-hidden="true">
+          <svg class="w-6 h-6" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M39 22h22v17h17v22H61v17H39V61H22V39h17V22z" fill="#ffffff"/>
+            <path d="M22 50h14l5-11 8 22 6-11h17" stroke="#a7f3d0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base text-[var(--foreground)] leading-tight">Plantão Enf</h1>
+            <span id="shiftBadge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase">
+              Diurno
+            </span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            <span id="shiftTimeText" class="font-semibold text-teal-700">07:00 - 19:00</span> • <span id="headerPageTitle">Início</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleShift()" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:bg-[var(--border)] transition flex items-center gap-1.5">
+          <span id="shiftIcon">☀️</span>
+          <span id="shiftLabel" class="hidden sm:inline">12h Dia</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CORPO / ABAS -->
+    <div class="p-4 flex-1 flex flex-col gap-4 overflow-y-auto max-h-[600px] no-scrollbar">
+
+      <!-- ================= ABA 1: INÍCIO ================= -->
+      <div id="tab-inicio" class="tab-content active flex-col gap-4">
+        <!-- Banner -->
+        <div class="rounded-xl bg-gradient-to-r from-teal-800 to-teal-600 text-white p-4 shadow flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Plantonista Ativo
+            </span>
+            <span id="liveClock" class="font-mono text-xs font-bold bg-black/30 px-2 py-0.5 rounded">--:--:--</span>
+          </div>
+          <h2 class="text-base font-bold">Gestão do Plantão & Leitos</h2>
+          <p class="text-xs text-white/80">Controle de pacientes, checklist de segurança e assistente de anotação COFEN.</p>
+          <div class="grid grid-cols-3 gap-2 mt-1 pt-2 border-t border-white/20 text-center">
+            <div class="bg-white/10 rounded-lg p-1.5">
+              <span class="block text-xs text-white/70">Leitos</span>
+              <span id="statPatients" class="font-bold text-sm">4</span>
+            </div>
+            <div class="bg-white/10 rounded-lg p-1.5">
+              <span class="block text-xs text-white/70">Pendências</span>
+              <span id="statPending" class="font-bold text-sm text-amber-300">2</span>
+            </div>
+            <div class="bg-white/10 rounded-lg p-1.5">
+              <span class="block text-xs text-white/70">Tempo Rest.</span>
+              <span id="statTimeRemaining" class="font-bold text-xs">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Acesso Rápido -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="switchTab('calculos')" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center gap-2.5 text-left hover:border-teal-600 transition">
+            <span class="text-2xl">🧮</span>
+            <div>
+              <span class="block font-bold text-xs text-[var(--foreground)]">Calculadoras</span>
+              <span class="block text-xs text-[var(--muted-foreground)]">Gotejamento & Pediatria</span>
+            </div>
+          </button>
+          <button onclick="switchTab('diluicao')" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-center gap-2.5 text-left hover:border-teal-600 transition">
+            <span class="text-2xl">💉</span>
+            <div>
+              <span class="block font-bold text-xs text-[var(--foreground)]">Guia Diluição</span>
+              <span class="block text-xs text-[var(--muted-foreground)]">30 Medicamentos</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Checklist -->
+        <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-xs text-[var(--foreground)] flex items-center gap-1.5">
+              <span>📋</span> Checklist de Passagem de Turno
+            </h3>
+            <button onclick="resetChecklist()" class="text-xs text-teal-700 hover:underline font-semibold">Limpar</button>
+          </div>
+          <div class="flex flex-col gap-1.5" id="checklistGroup">
+            <label class="flex items-start gap-2 text-xs text-[var(--foreground)] cursor-pointer">
+              <input type="checkbox" checked class="mt-0.5 rounded text-teal-700">
+              <span>Carrinho de Parada lacrado e desfibrilador testado</span>
+            </label>
+            <label class="flex items-start gap-2 text-xs text-[var(--foreground)] cursor-pointer">
+              <input type="checkbox" checked class="mt-0.5 rounded text-teal-700">
+              <span>Contagem e conferência de psicotrópicos / opióides</span>
+            </label>
+            <label class="flex items-start gap-2 text-xs text-[var(--foreground)] cursor-pointer">
+              <input type="checkbox" checked class="mt-0.5 rounded text-teal-700">
+              <span>Bombas de Infusão (BIC) limpas e conectadas à energia</span>
+            </label>
+            <label class="flex items-start gap-2 text-xs text-[var(--foreground)] cursor-pointer">
+              <input type="checkbox" checked class="mt-0.5 rounded text-teal-700">
+              <span>Passagem beira de leito de todos os pacientes</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Censo de Leitos -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-xs text-[var(--foreground)] flex items-center gap-1.5">
+              <span>🏥</span> Meus Leitos
+            </h3>
+            <button onclick="addBedPrompt()" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white text-xs font-bold hover:bg-teal-800 transition">
+              + Novo Leito
+            </button>
+          </div>
+          <div id="patientCards" class="flex flex-col gap-2">
+            <!-- Gerado via JS -->
+          </div>
+        </div>
+
+        <!-- Assistente Anotação COFEN -->
+        <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-xs text-[var(--foreground)] flex items-center gap-1.5">
+              <span>✍️</span> Gerador de Anotação COFEN 736/2024
+            </h3>
+            <span class="text-xs px-2 py-0.5 rounded bg-teal-100 text-teal-900 font-bold">1 Clique</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Consciência</label>
+              <select id="selConscious" class="w-full p-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-xs">
+                <option value="lúcido, orientado no tempo e espaço">Lúcido e orientado</option>
+                <option value="sonolento, contactando ao chamado">Sonolento / Desperta à voz</option>
+                <option value="torporoso, responsivo a estímulo doloroso">Torporoso</option>
+                <option value="confuso e agitado com contenção no leito">Confuso / Agitado</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Respiração</label>
+              <select id="selBreathing" class="w-full p-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-xs">
+                <option value="eupnéico em ar ambiente, sem esforço">Eupnéico (Ar ambiente)</option>
+                <option value="taquipnéico em ar ambiente">Taquipnéico</option>
+                <option value="sob cateter nasal de O2 a 2 L/min">Cateter O2 2 L/min</option>
+                <option value="sob Ventilação Mecânica Invasiva (IOT)">Ventilação Mecânica</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Acesso Vascular</label>
+              <select id="selAccess" class="w-full p-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-xs">
+                <option value="AVP em MSE pérvio sem sinais flogísticos">AVP MSE pérvio</option>
+                <option value="AVP em MSD pérvio sem sinais flogísticos">AVP MSD pérvio</option>
+                <option value="CVC Jugular D com curativo limpo e seco">CVC Jugular D curativo íntegro</option>
+                <option value="sem acesso venoso no momento">Sem dispositivo</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Eliminações</label>
+              <select id="selElim" class="w-full p-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-xs">
+                <option value="diurese espontânea presente e clara">Diurese clara espontânea</option>
+                <option value="diurese por SVD com débito adequado">SVD urina clara</option>
+                <option value="diurese concentrada / colúrica">Diurese concentrada</option>
+                <option value="anúrico no período">Anúrico</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="generateNote()" class="w-full py-2 bg-teal-700 text-white rounded-lg text-xs font-bold hover:bg-teal-800 transition">
+            Gerar Anotação Técnica Padronizada
+          </button>
+          <div id="noteBox" class="hidden flex-col gap-1.5 p-2.5 bg-[var(--card)] border border-[var(--border)] rounded-lg">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-600">✓ Pronta para Prontuário:</span>
+              <button onclick="copyNote()" class="text-xs px-2 py-0.5 rounded bg-teal-700 text-white font-bold">Copiar</button>
+            </div>
+            <p id="noteText" class="text-xs font-mono text-[var(--foreground)] leading-relaxed select-all"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= ABA 2: DILUIÇÃO ================= -->
+      <div id="tab-diluicao" class="tab-content flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm text-[var(--foreground)]">Guia de Diluição de Fármacos</h2>
+          <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-xs font-bold" id="badgeDrugCount">30 Drogas</span>
+        </div>
+
+        <input type="text" id="inpDrugFilter" oninput="filterDrugsUI()" placeholder="Buscar medicamento (ex: Ceftriaxona, Noradrenalina, KCl...)"
+          class="w-full p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-teal-700">
+
+        <!-- Categorias -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+          <button onclick="setDrugCategory('all', this)" class="drug-btn px-2.5 py-1 rounded-lg bg-teal-700 text-white text-xs font-bold whitespace-nowrap">Todos</button>
+          <button onclick="setDrugCategory('antibioticos', this)" class="drug-btn px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Antibióticos</button>
+          <button onclick="setDrugCategory('analgesicos', this)" class="drug-btn px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Analgésicos</button>
+          <button onclick="setDrugCategory('sedativos', this)" class="drug-btn px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Vasoativas & Sedativos</button>
+          <button onclick="setDrugCategory('eletrolitos', this)" class="drug-btn px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Alta Vigilância / KCl</button>
+          <button onclick="setDrugCategory('anticoagulantes', this)" class="drug-btn px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Anticoagulantes</button>
+          <button onclick="setDrugCategory('gastro', this)" class="drug-btn px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Gastro & Corticoides</button>
+        </div>
+
+        <div id="drugList" class="flex flex-col gap-2.5">
+          <!-- Renderizado via script -->
+        </div>
+      </div>
+
+      <!-- ================= ABA 3: CÁLCULOS ================= -->
+      <div id="tab-calculos" class="tab-content flex-col gap-3">
+        <h2 class="font-bold text-sm text-[var(--foreground)]">Calculadoras Clínicas Integradas</h2>
+        
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+          <button onclick="setCalcSub('gotas', this)" class="subcalc-btn px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold whitespace-nowrap">Gotejamento</button>
+          <button onclick="setCalcSub('pediatria', this)" class="subcalc-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Dose Pediatria</button>
+          <button onclick="setCalcSub('regra3', this)" class="subcalc-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Regra de Três</button>
+          <button onclick="setCalcSub('insulina', this)" class="subcalc-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Insulina</button>
+          <button onclick="setCalcSub('balanco', this)" class="subcalc-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Balanço Hídrico</button>
+          <button onclick="setCalcSub('pam', this)" class="subcalc-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">PAM</button>
+          <button onclick="setCalcSub('sc', this)" class="subcalc-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap">Superfície (SC)</button>
+        </div>
+
+        <!-- 1. Gotejamento -->
+        <div id="calc-gotas" class="calc-panel p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-3">
+          <span class="font-bold text-xs text-[var(--foreground)]">Cálculo de Infusão (Macrogotas, Microgotas & BIC)</span>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Volume (mL)</label>
+              <input type="number" id="vVol" value="500" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Tempo (Horas)</label>
+              <input type="number" id="vTempo" value="8" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+            </div>
+          </div>
+          <button onclick="calcGotejamento()" class="py-2 bg-teal-700 text-white rounded-lg text-xs font-bold hover:bg-teal-800">Calcular Infusão</button>
+          <div class="grid grid-cols-3 gap-2 text-center pt-2 border-t border-[var(--border)]">
+            <div class="p-2 rounded bg-[var(--card)]">
+              <span class="block text-xs text-[var(--muted-foreground)]">Gotas/min</span>
+              <span id="resGotas" class="font-bold text-teal-700 text-base">21</span>
+            </div>
+            <div class="p-2 rounded bg-[var(--card)]">
+              <span class="block text-xs text-[var(--muted-foreground)]">Microgotas/min</span>
+              <span id="resMicro" class="font-bold text-blue-700 text-base">63</span>
+            </div>
+            <div class="p-2 rounded bg-[var(--card)]">
+              <span class="block text-xs text-[var(--muted-foreground)]">Bomba BIC (mL/h)</span>
+              <span id="resBic" class="font-bold text-[var(--foreground)] text-base">62.5</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Pediatria -->
+        <div id="calc-pediatria" class="calc-panel hidden p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-3">
+          <span class="font-bold text-xs text-[var(--foreground)]">Dose Pediátrica por Peso (mg/kg/dia)</span>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Peso da Criança (kg)</label>
+              <input type="number" step="0.1" id="pPeso" value="12" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Dose (mg/kg/dia)</label>
+              <input type="number" id="pDoseKg" value="50" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Tomadas no dia</label>
+              <select id="pFrac" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-semibold">
+                <option value="3">8/8h (3x)</option>
+                <option value="4">6/6h (4x)</option>
+                <option value="2">12/12h (2x)</option>
+                <option value="1">24h (1x)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Concentração (mg / mL)</label>
+              <div class="flex items-center gap-1">
+                <input type="number" id="pConcMg" value="250" class="w-16 p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+                <span>/</span>
+                <input type="number" id="pConcMl" value="5" class="w-12 p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+              </div>
+            </div>
+          </div>
+          <button onclick="calcPed()" class="py-2 bg-teal-700 text-white rounded-lg text-xs font-bold hover:bg-teal-800">Calcular Dose</button>
+          <div class="p-2.5 rounded-lg bg-emerald-50 text-emerald-950 flex justify-between items-center text-xs">
+            <span>Dose por horário: <strong id="resPedMg" class="font-mono">200 mg</strong></span>
+            <span>Aspirar: <strong id="resPedMl" class="text-base text-emerald-800 font-mono">4.0 mL</strong></span>
+          </div>
+        </div>
+
+        <!-- 3. Regra de três -->
+        <div id="calc-regra3" class="calc-panel hidden p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-3">
+          <span class="font-bold text-xs text-[var(--foreground)]">Rediluição & Regra de Três</span>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Tenho (mg)</label>
+              <input type="number" id="rTenhoMg" value="500" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Em (mL)</label>
+              <input type="number" id="rTenhoMl" value="5" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Prescrito (mg)</label>
+              <input type="number" id="rQueroMg" value="150" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold text-teal-700">
+            </div>
+          </div>
+          <button onclick="calcRegra3()" class="py-2 bg-teal-700 text-white rounded-lg text-xs font-bold hover:bg-teal-800">Calcular Volume a Aspirar</button>
+          <div class="p-2.5 rounded-lg bg-teal-50 text-teal-950 text-center text-xs font-semibold">
+            Volume a aspirar: <span id="resR3" class="text-lg font-bold text-teal-800 font-mono">1.5 mL</span>
+          </div>
+        </div>
+
+        <!-- 4. Insulina -->
+        <div id="calc-insulina" class="calc-panel hidden p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-3">
+          <span class="font-bold text-xs text-[var(--foreground)]">Insulina U-100 em Seringas Comuns</span>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Prescrição (UI)</label>
+              <input type="number" id="iPresc" value="25" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold text-teal-700">
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Seringa Utilizada</label>
+              <select id="iSeringa" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-semibold">
+                <option value="3">Seringa de 3 mL</option>
+                <option value="1">Seringa de 1 mL</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="calcInsulina()" class="py-2 bg-teal-700 text-white rounded-lg text-xs font-bold hover:bg-teal-800">Calcular Marcação</button>
+          <div class="p-2.5 rounded-lg bg-amber-50 text-amber-950 text-center text-xs">
+            Aspirar na seringa: <span id="resIns" class="text-lg font-bold text-amber-900 font-mono">0.25 mL</span>
+          </div>
+        </div>
+
+        <!-- 5. Balanço Hídrico -->
+        <div id="calc-balanco" class="calc-panel hidden p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-3">
+          <span class="font-bold text-xs text-[var(--foreground)]">Balanço Hídrico Simplificado</span>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2 rounded bg-blue-50/60 border border-blue-200 flex flex-col gap-1.5">
+              <span class="font-bold text-blue-900">Entradas (mL)</span>
+              <input type="number" id="bhSoro" value="1000" placeholder="Soros" class="w-full p-1.5 rounded bg-white text-xs">
+              <input type="number" id="bhDieta" value="300" placeholder="Dieta" class="w-full p-1.5 rounded bg-white text-xs">
+              <input type="number" id="bhMeds" value="150" placeholder="Medicações" class="w-full p-1.5 rounded bg-white text-xs">
+            </div>
+            <div class="p-2 rounded bg-amber-50/60 border border-amber-200 flex flex-col gap-1.5">
+              <span class="font-bold text-amber-900">Saídas (mL)</span>
+              <input type="number" id="bhDiur" value="900" placeholder="Diurese" class="w-full p-1.5 rounded bg-white text-xs">
+              <input type="number" id="bhDren" value="100" placeholder="Drenos/Sonda" class="w-full p-1.5 rounded bg-white text-xs">
+              <input type="number" id="bhPerd" value="0" placeholder="Outras perdas" class="w-full p-1.5 rounded bg-white text-xs">
+            </div>
+          </div>
+          <button onclick="calcBh()" class="py-2 bg-teal-700 text-white rounded-lg text-xs font-bold hover:bg-teal-800">Calcular Saldo</button>
+          <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] flex justify-between items-center text-xs">
+            <span>Saldo Acumulado: <strong id="resBh" class="text-base text-blue-700 font-mono">+ 450 mL</strong></span>
+            <span id="resBhBadge" class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-bold">Positivo</span>
+          </div>
+        </div>
+
+        <!-- 6. PAM -->
+        <div id="calc-pam" class="calc-panel hidden p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-3">
+          <span class="font-bold text-xs text-[var(--foreground)]">Pressão Arterial Média (PAM)</span>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Sistólica (PAS)</label>
+              <input type="number" id="pPas" value="120" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Diastólica (PAD)</label>
+              <input type="number" id="pPad" value="80" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+            </div>
+          </div>
+          <button onclick="calcPam()" class="py-2 bg-teal-700 text-white rounded-lg text-xs font-bold hover:bg-teal-800">Calcular PAM</button>
+          <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] flex justify-between items-center text-xs">
+            <span>PAM: <strong id="resPam" class="text-base text-teal-700 font-mono">93.3 mmHg</strong></span>
+            <span id="resPamBadge" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold">Perfusão Adequada</span>
+          </div>
+        </div>
+
+        <!-- 7. Superfície Corporal -->
+        <div id="calc-sc" class="calc-panel hidden p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-3">
+          <span class="font-bold text-xs text-[var(--foreground)]">Superfície Corporal (Mosteller)</span>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Peso (kg)</label>
+              <input type="number" step="0.1" id="scP" value="70" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Altura (cm)</label>
+              <input type="number" id="scA" value="170" class="w-full p-2 rounded border border-[var(--border)] bg-[var(--card)] font-bold">
+            </div>
+          </div>
+          <button onclick="calcSc()" class="py-2 bg-teal-700 text-white rounded-lg text-xs font-bold hover:bg-teal-800">Calcular ASC</button>
+          <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-center text-xs">
+            Área de Superfície Corporal: <strong id="resSc" class="text-base text-teal-700 font-mono">1.82 m²</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= ABA 4: NORMAS ================= -->
+      <div id="tab-normas" class="tab-content flex-col gap-3">
+        <h2 class="font-bold text-sm text-[var(--foreground)]">Normas Técnicas & Escalas Interativas</h2>
+
+        <!-- Glasgow-P -->
+        <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-xs text-[var(--foreground)]">🧠 Escala de Glasgow-P Interativa</span>
+            <span id="gcsScore" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-xs">Score: 15 (Leve)</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block font-semibold mb-0.5">Abertura Ocular</label>
+              <select id="gAo" onchange="updateGcs()" class="w-full p-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-xs">
+                <option value="4">4 - Espontânea</option>
+                <option value="3">3 - À voz</option>
+                <option value="2">2 - À dor</option>
+                <option value="1">1 - Ausente</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-0.5">Resposta Verbal</label>
+              <select id="gRv" onchange="updateGcs()" class="w-full p-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-xs">
+                <option value="5">5 - Orientado</option>
+                <option value="4">4 - Confuso</option>
+                <option value="3">3 - Inapropriado</option>
+                <option value="2">2 - Sons incompreensíveis</option>
+                <option value="1">1 - Ausente</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-0.5">Resposta Motora</label>
+              <select id="gRm" onchange="updateGcs()" class="w-full p-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-xs">
+                <option value="6">6 - Obedece comandos</option>
+                <option value="5">5 - Localiza dor</option>
+                <option value="4">4 - Flexão normal</option>
+                <option value="3">3 - Decorticação</option>
+                <option value="2">2 - Descerebração</option>
+                <option value="1">1 - Nenhuma</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-0.5">Pupilas (P)</label>
+              <select id="gPup" onchange="updateGcs()" class="w-full p-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-xs text-red-900 font-semibold">
+                <option value="0">0 - Ambas reagem</option>
+                <option value="-1">-1 - Uma reage</option>
+                <option value="-2">-2 - Nenhuma reage</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- EVA Dor -->
+        <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-xs text-[var(--foreground)]">😊 Escala de Dor (EVA & Faces)</span>
+            <span id="evaBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white font-bold text-xs">0 - Sem Dor</span>
+          </div>
+          <input type="range" min="0" max="10" value="0" id="evaRange" oninput="updateEvaUI(this.value)" class="w-full accent-teal-700 cursor-pointer">
+          <div class="grid grid-cols-4 gap-1 text-center text-xs">
+            <span class="p-1 rounded bg-emerald-50 text-emerald-900">😊 0: Sem dor</span>
+            <span class="p-1 rounded bg-lime-50 text-lime-900">🙂 1-3: Leve</span>
+            <span class="p-1 rounded bg-amber-50 text-amber-900">😐 4-6: Moderada</span>
+            <span class="p-1 rounded bg-rose-50 text-rose-900">😫 7-10: Intensa</span>
+          </div>
+        </div>
+
+        <!-- Calibres Jelco -->
+        <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-2">
+          <span class="font-bold text-xs text-[var(--foreground)]">🩸 Calibres Universais de Jelco</span>
+          <div class="grid grid-cols-3 gap-1.5 text-xs">
+            <div class="p-1.5 rounded bg-amber-100 text-amber-900 font-bold border border-amber-300 text-center">14G Laranja (&gt;300 mL)</div>
+            <div class="p-1.5 rounded bg-slate-200 text-slate-800 font-bold border border-slate-300 text-center">16G Cinza (200 mL)</div>
+            <div class="p-1.5 rounded bg-emerald-100 text-emerald-800 font-bold border border-emerald-300 text-center">18G Verde (100 mL)</div>
+            <div class="p-1.5 rounded bg-pink-100 text-pink-800 font-bold border border-pink-300 text-center">20G Rosa (60 mL)</div>
+            <div class="p-1.5 rounded bg-sky-100 text-sky-800 font-bold border border-sky-300 text-center">22G Azul (35 mL)</div>
+            <div class="p-1.5 rounded bg-yellow-100 text-yellow-900 font-bold border border-yellow-300 text-center">24G Amarelo (20 mL)</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="border-t border-[var(--border)] bg-[var(--card)] p-1.5 flex justify-around items-center">
+      <button onclick="switchTab('inicio')" id="nav-inicio" class="nav-btn flex flex-col items-center py-1 px-3 text-teal-700 font-bold text-xs transition">
+        <span class="text-lg">🏠</span>
+        <span>Início</span>
+      </button>
+      <button onclick="switchTab('diluicao')" id="nav-diluicao" class="nav-btn flex flex-col items-center py-1 px-3 text-[var(--muted-foreground)] text-xs transition">
+        <span class="text-lg">💉</span>
+        <span>Diluição</span>
+      </button>
+      <button onclick="switchTab('calculos')" id="nav-calculos" class="nav-btn flex flex-col items-center py-1 px-3 text-[var(--muted-foreground)] text-xs transition">
+        <span class="text-lg">🧮</span>
+        <span>Cálculos</span>
+      </button>
+      <button onclick="switchTab('normas')" id="nav-normas" class="nav-btn flex flex-col items-center py-1 px-3 text-[var(--muted-foreground)] text-xs transition">
+        <span class="text-lg">📖</span>
+        <span>Normas</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <script>
+    // 1. BANCO DE DROGAS
+    const DRUGS = [
+      { name: "Ceftriaxona (Rocefin)", cat: "antibioticos", route: "IV/IM", dil: "100 mL SF ou SG", time: "30 min", warn: "NUNCA misturar com soluções contendo Cálcio (Ringer Lactato)." },
+      { name: "Vancomicina", cat: "antibioticos", route: "IV", dil: "100 a 250 mL SF/SG", time: "60 min", warn: "Infusão rápida causa Síndrome do Homem Vermelho e flebite." },
+      { name: "Meropenem", cat: "antibioticos", route: "IV", dil: "100 mL SF/SG", time: "30m a 3h (estendida)", warn: "Em sepse e UTI, a infusão estendida (3h) maximiza ação." },
+      { name: "Tazocin (Pip+Tazo)", cat: "antibioticos", route: "IV", dil: "100 mL SF", time: "3 a 4 horas", warn: "Incompatível com Aminoglicosídeos no mesmo equipo." },
+      { name: "Ciprofloxacino", cat: "antibioticos", route: "IV", dil: "Bolsa pronta 100/200 mL", time: "60 min", warn: "Proibido bolus rápido. Risco alto de flebite química." },
+      { name: "Metronidazol", cat: "antibioticos", route: "IV", dil: "Bolsa pronta 100 mL", time: "30-60 min", warn: "Fotossensível! Manter invólucro até a infusão." },
+      { name: "Dipirona", cat: "analgesicos", route: "IV lento / IM", dil: "10 a 20 mL SF/SG", time: "3 a 5 min", warn: "Bolus rápido causa hipotensão severa súbita e colapso." },
+      { name: "Tramadol (Tramal)", cat: "analgesicos", route: "IV lento / IM", dil: "100 mL SF/SG", time: "20 a 30 min", warn: "Injeção rápida provoca náuseas intensas e vômitos." },
+      { name: "Morfina (Dimorf)", cat: "analgesicos", route: "IV lento / SC", dil: "1 mL (10mg) + 9 mL AD", time: "3 a 5 min", warn: "Depressão respiratória grave. Avaliar FR antes da dose." },
+      { name: "Cetoprofeno (Profenid)", cat: "analgesicos", route: "IV/IM", dil: "100 mL SF/SG", time: "20 a 30 min", warn: "Vigilância de função renal e queixas gástricas." },
+      { name: "Noradrenalina", cat: "sedativos", route: "IV em CVC", dil: "4 ampolas em 234 mL SG 5%", time: "BIC contínua", warn: "ALTO RISCO: Extravasamento periférico causa necrose tecidual." },
+      { name: "Dobutamina", cat: "sedativos", route: "IV em BIC", dil: "1 ampola em 230 mL SG/SF", time: "BIC contínua", warn: "Inotrópico. Monitorar frequência cardíaca e ECG contínuo." },
+      { name: "Nipride (Nitroprussiato)", cat: "sedativos", route: "IV em BIC", dil: "50 mg em 250 mL SG 5%", time: "BIC contínua", warn: "FOTOPROTETOR OBRIGATÓRIO! A luz gera cianeto tóxico." },
+      { name: "Tridil (Nitroglicerina)", cat: "sedativos", route: "IV em BIC", dil: "50 mg em 240 mL SG/SF", time: "BIC contínua", warn: "Adsorve em plástico PVC. Usar equipo de polietileno/vidro." },
+      { name: "Amiodarona (Ancoron)", cat: "sedativos", route: "IV", dil: "EXCLUSIVO em SG 5%", time: "Ataque 10-20 min", warn: "NÃO diluir em SF 0,9% (precipita). Causa flebite periférica." },
+      { name: "Fentanil", cat: "sedativos", route: "IV / BIC", dil: "Puro ou em SF/SG", time: "Lento em 1-2 min", warn: "Bolus rápido causa tórax rígido e apneia súbita." },
+      { name: "Midazolam (Dormonid)", cat: "sedativos", route: "IV / IM", dil: "SF 0,9% ou SG 5%", time: "Lento em 2 min", warn: "Depressão respiratória. Monitorar SatO2. Antídoto: Flumazenil." },
+      { name: "Diazepam (Valium)", cat: "sedativos", route: "IV direto", dil: "Puro e lento na veia", time: "2 min", warn: "Não diluir em soro (precipita cristais e adere ao frasco)." },
+      { name: "Haloperidol (Haldol)", cat: "sedativos", route: "IM / IV", dil: "Puro IM ou 20 mL SF IV", time: "Lento", warn: "Risco de prolongamento de intervalo QT e arritmias." },
+      { name: "KCl 19,1% (Cloreto Potássio)", cat: "eletrolitos", route: "EXCLUSIVO IV DILUÍDO", dil: "Mínimo 100-500 mL soro", time: "Máx 10-20 mEq/h", warn: "⚠️ NUNCA FAZER EM BOLUS! Parada cardíaca imediata e fatal." },
+      { name: "Gluconato de Cálcio 10%", cat: "eletrolitos", route: "IV lento", dil: "100 mL SF ou SG", time: "10 a 20 min", warn: "Injeção rápida causa bradicardia e assistolia cardíaca." },
+      { name: "Sulfato de Magnésio 50%", cat: "eletrolitos", route: "IV diluído", dil: "Diluição obrigatória", time: "Lento em BIC", warn: "Verificar reflexo patelar e FR antes e durante a infusão." },
+      { name: "Enoxaparina (Clexane)", cat: "anticoagulantes", route: "SC Abdominal", dil: "Pronta na seringa", time: "Lento", warn: "NÃO retirar a bolha de ar da seringa! NUNCA massagear." },
+      { name: "Heparina (Liquemine)", cat: "anticoagulantes", route: "SC / IV BIC", dil: "20.000 UI em 250 mL SF", time: "Conforme TTPA", warn: "Risco de sangramento ativo. Antídoto: Protamina." },
+      { name: "Omeprazol Sódico", cat: "gastro", route: "IV lento", dil: "Diluente próprio (10 mL)", time: "3 a 5 min", warn: "Reconstituir com o diluente que acompanha o frasco." },
+      { name: "Furosemida (Lasix)", cat: "gastro", route: "IV / IM", dil: "Pura ou em SF 0,9%", time: "1 a 2 min por amp", warn: "Fotossensível. Doses elevadas rápidas causam ototoxicidade." },
+      { name: "Hidrocortisona", cat: "gastro", route: "IV / IM", dil: "50 a 100 mL SF/SG", time: "3 a 5 min", warn: "Elevação aguda da glicemia. Monitorar HGT." },
+      { name: "Dexametasona", cat: "gastro", route: "IV / IM", dil: "Pura ou em 20 mL SF", time: "2 a 3 min", warn: "Injeção rápida causa queimação e prurido perianal transitório." },
+      { name: "Ondansetrona (Vonau)", cat: "gastro", route: "IV / IM", dil: "Pura ou em 20 mL SF", time: "2 a 5 min", warn: "Risco de prolongamento de intervalo QT. Monitorar cardiopatas." },
+      { name: "Metoclopramida (Plasil)", cat: "gastro", route: "IV / IM", dil: "Diluir em 10 a 20 mL SF", time: "3 minutos", warn: "Bolus rápido causa sintomas extrapiramidais e agitação extrema." }
+    ];
+
+    // 2. LEITOS
+    let patients = [
+      { id: 1, bed: "Leito 101", name: "M. A. S. (71a)", status: "Estável", care: "AVP MSD 20G • Dieta Branda", pend: "Glicemia 18h" },
+      { id: 2, bed: "Leito 102", name: "R. C. L. (54a)", status: "Atenção", care: "AVP MSE 18G • SF a 42 mL/h", pend: "Trocar soro 19h" },
+      { id: 3, bed: "Leito 103", name: "F. J. P. (68a)", status: "Jejum", care: "Jejum para CPRE • SVD fechada", pend: "Medir diurese" },
+      { id: 4, bed: "Leito 104", name: "A. B. T. (82a)", status: "Grave", care: "CVC Jugular D • O2 2 L/min", pend: "Decúbito 18h" }
+    ];
+
+    function renderPatients() {
+      const container = document.getElementById('patientCards');
+      container.innerHTML = '';
+      patients.forEach(p => {
+        let badge = p.status === 'Grave' ? 'bg-red-100 text-red-900' : (p.status === 'Atenção' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900');
+        const card = document.createElement('div');
+        card.className = "p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] flex flex-col gap-1 text-xs";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[var(--foreground)]">${p.bed} • <span class="font-normal text-[var(--muted-foreground)]">${p.name}</span></span>
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${badge}">${p.status}</span>
+              <button onclick="removePatient(${p.id})" class="text-red-500 hover:text-red-700 font-bold">✕</button>
+            </div>
+          </div>
+          <span class="text-[var(--muted-foreground)] truncate">🩺 ${p.care}</span>
+          ${p.pend ? `<div class="p-1 rounded bg-amber-50 text-amber-950 flex justify-between items-center text-[11px]">
+            <span>⏰ ${p.pend}</span>
+            <button onclick="resolvePend(${p.id})" class="font-bold text-amber-800 hover:underline">Feito</button>
+          </div>` : ''}
+        `;
+        container.appendChild(card);
+      });
+      document.getElementById('statPatients').textContent = patients.length;
+      document.getElementById('statPending').textContent = patients.filter(x => x.pend).length;
+    }
+
+    function addBedPrompt() {
+      const bed = prompt("Identificação do Leito (ex: Leito 105):", "Leito 105");
+      if (!bed) return;
+      const name = prompt("Nome/Iniciais do Paciente:", "Paciente Novo");
+      const care = prompt("Cuidados/Dispositivos:", "AVP MSE 20G • Sem queixas");
+      patients.push({ id: Date.now(), bed: bed, name: name || "Não identificado", status: "Estável", care: care || "Em observação", pend: "" });
+      renderPatients();
+    }
+
+    function removePatient(id) {
+      patients = patients.filter(x => x.id !== id);
+      renderPatients();
+    }
+
+    function resolvePend(id) {
+      const p = patients.find(x => x.id === id);
+      if (p) { p.pend = ""; renderPatients(); }
+    }
+
+    function resetChecklist() {
+      document.querySelectorAll('#checklistGroup input').forEach(c => c.checked = false);
+    }
+
+    // 3. ANOTAÇÃO COFEN
+    function generateNote() {
+      const c = document.getElementById('selConscious').value;
+      const b = document.getElementById('selBreathing').value;
+      const a = document.getElementById('selAccess').value;
+      const e = document.getElementById('selElim').value;
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const text = `[${time}h] Paciente ${c}. Padrão respiratório: ${b}. Suporte vascular: ${a}. Eliminações: ${e}. Segue sob vigilância e cuidados de enfermagem. -- Equipe Enfermagem (COREN Ativo).`;
+      document.getElementById('noteText').textContent = text;
+      document.getElementById('noteBox').classList.remove('hidden');
+      document.getElementById('noteBox').classList.add('flex');
+    }
+
+    function copyNote() {
+      const t = document.getElementById('noteText').textContent;
+      navigator.clipboard.writeText(t).then(() => alert("Anotação copiada para a área de transferência!"));
+    }
+
+    // 4. DROGAS
+    let currCat = 'all';
+    function renderDrugsList() {
+      const c = document.getElementById('drugList');
+      const q = document.getElementById('inpDrugFilter').value.toLowerCase().trim();
+      c.innerHTML = '';
+      const list = DRUGS.filter(d => {
+        const mCat = currCat === 'all' || d.cat === currCat;
+        const mQ = !q || d.name.toLowerCase().includes(q) || d.warn.toLowerCase().includes(q);
+        return mCat && mQ;
+      });
+      document.getElementById('badgeDrugCount').textContent = `${list.length} Drogas`;
+      list.forEach(d => {
+        const el = document.createElement('div');
+        el.className = "p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] flex flex-col gap-1.5 text-xs";
+        el.innerHTML = `
+          <div class="flex items-start justify-between">
+            <span class="font-bold text-[var(--foreground)]">${d.name}</span>
+            <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800 font-bold text-[10px]">${d.route}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1 text-[var(--muted-foreground)]">
+            <span><strong>Diluição:</strong> ${d.dil}</span>
+            <span><strong>Tempo:</strong> ${d.time}</span>
+          </div>
+          <div class="p-1.5 rounded bg-amber-50 text-amber-950 text-[11px] leading-tight">
+            <strong>⚠️ Alerta:</strong> ${d.warn}
+          </div>
+        `;
+        c.appendChild(el);
+      });
+    }
+
+    function filterDrugsUI() { renderDrugsList(); }
+    function setDrugCategory(cat, btn) {
+      currCat = cat;
+      document.querySelectorAll('.drug-btn').forEach(b => {
+        b.className = "drug-btn px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap";
+      });
+      btn.className = "drug-btn px-2.5 py-1 rounded-lg bg-teal-700 text-white text-xs font-bold whitespace-nowrap";
+      renderDrugsList();
+    }
+
+    // 5. CÁLCULOS
+    function setCalcSub(id, btn) {
+      document.querySelectorAll('.calc-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('calc-' + id).classList.remove('hidden');
+      document.querySelectorAll('.subcalc-btn').forEach(b => {
+        b.className = "subcalc-btn px-3 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] text-xs font-semibold whitespace-nowrap";
+      });
+      btn.className = "subcalc-btn px-3 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-bold whitespace-nowrap";
+    }
+
+    function calcGotejamento() {
+      const v = parseFloat(document.getElementById('vVol').value) || 0;
+      const t = parseFloat(document.getElementById('vTempo').value) || 0;
+      if (!v || !t) return;
+      document.getElementById('resGotas').textContent = Math.round(v / (t * 3));
+      document.getElementById('resMicro').textContent = Math.round(v / t);
+      document.getElementById('resBic').textContent = (v / t).toFixed(1);
+    }
+
+    function calcPed() {
+      const p = parseFloat(document.getElementById('pPeso').value) || 0;
+      const d = parseFloat(document.getElementById('pDoseKg').value) || 0;
+      const f = parseInt(document.getElementById('pFrac').value, 10) || 3;
+      const cMg = parseFloat(document.getElementById('pConcMg').value) || 250;
+      const cMl = parseFloat(document.getElementById('pConcMl').value) || 5;
+      const total = p * d;
+      const porHorario = total / f;
+      const ml = (porHorario * cMl) / cMg;
+      document.getElementById('resPedMg').textContent = `${porHorario.toFixed(0)} mg/tomada`;
+      document.getElementById('resPedMl').textContent = `${ml.toFixed(1)} mL`;
+    }
+
+    function calcRegra3() {
+      const tMg = parseFloat(document.getElementById('rTenhoMg').value) || 0;
+      const tMl = parseFloat(document.getElementById('rTenhoMl').value) || 0;
+      const qMg = parseFloat(document.getElementById('rQueroMg').value) || 0;
+      if (tMg > 0) {
+        document.getElementById('resR3').textContent = ((qMg * tMl) / tMg).toFixed(2) + " mL";
+      }
+    }
+
+    function calcInsulina() {
+      const pres = parseFloat(document.getElementById('iPresc').value) || 0;
+      document.getElementById('resIns').textContent = (pres / 100).toFixed(2) + " mL";
+    }
+
+    function calcBh() {
+      const ent = (parseFloat(document.getElementById('bhSoro').value)||0) + (parseFloat(document.getElementById('bhDieta').value)||0) + (parseFloat(document.getElementById('bhMeds').value)||0);
+      const sai = (parseFloat(document.getElementById('bhDiur').value)||0) + (parseFloat(document.getElementById('bhDren').value)||0) + (parseFloat(document.getElementById('bhPerd').value)||0);
+      const saldo = ent - sai;
+      document.getElementById('resBh').textContent = (saldo >= 0 ? `+ ${saldo}` : `${saldo}`) + " mL";
+      document.getElementById('resBhBadge').textContent = saldo >= 0 ? "Positivo" : "Negativo";
+      document.getElementById('resBhBadge').className = saldo >= 0 ? "px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-bold" : "px-2 py-0.5 rounded bg-red-100 text-red-900 font-bold";
+    }
+
+    function calcPam() {
+      const pas = parseFloat(document.getElementById('pPas').value) || 0;
+      const pad = parseFloat(document.getElementById('pPad').value) || 0;
+      const pam = (pas + 2 * pad) / 3;
+      document.getElementById('resPam').textContent = pam.toFixed(1) + " mmHg";
+      const b = document.getElementById('resPamBadge');
+      if (pam < 65) { b.textContent = "Hipoperfusão (<65)"; b.className = "px-2 py-0.5 rounded bg-red-100 text-red-900 font-bold"; }
+      else if (pam <= 105) { b.textContent = "Adequada (65-105)"; b.className = "px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold"; }
+      else { b.textContent = "Crise Hipertensiva (>105)"; b.className = "px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold"; }
+    }
+
+    function calcSc() {
+      const p = parseFloat(document.getElementById('scP').value) || 0;
+      const a = parseFloat(document.getElementById('scA').value) || 0;
+      const sc = Math.sqrt((p * a) / 3600);
+      document.getElementById('resSc').textContent = `${sc.toFixed(2)} m²`;
+    }
+
+    // 6. NORMAS & ESCALAS
+    function updateGcs() {
+      const ao = parseInt(document.getElementById('gAo').value, 10);
+      const rv = parseInt(document.getElementById('gRv').value, 10);
+      const rm = parseInt(document.getElementById('gRm').value, 10);
+      const pup = parseInt(document.getElementById('gPup').value, 10);
+      const score = ao + rv + rm + pup;
+      const b = document.getElementById('gcsScore');
+      if (score <= 8) { b.textContent = `Score: ${score} (Grave/Coma)`; b.className = "px-2.5 py-0.5 rounded-full bg-red-100 text-red-900 font-bold text-xs"; }
+      else if (score <= 12) { b.textContent = `Score: ${score} (Moderado)`; b.className = "px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-xs"; }
+      else { b.textContent = `Score: ${score} (Leve)`; b.className = "px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-xs"; }
+    }
+
+    function updateEvaUI(val) {
+      const v = parseInt(val, 10);
+      const b = document.getElementById('evaBadge');
+      if (v === 0) { b.textContent = "0 - Sem Dor"; b.className = "px-2.5 py-0.5 rounded-full bg-emerald-500 text-white font-bold text-xs"; }
+      else if (v <= 3) { b.textContent = `${v} - Dor Leve`; b.className = "px-2.5 py-0.5 rounded-full bg-lime-600 text-white font-bold text-xs"; }
+      else if (v <= 6) { b.textContent = `${v} - Moderada`; b.className = "px-2.5 py-0.5 rounded-full bg-amber-500 text-white font-bold text-xs"; }
+      else { b.textContent = `${v} - Intensa`; b.className = "px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-bold text-xs"; }
+    }
+
+    // 7. ABAS E SHIFT
+    function switchTab(id) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.remove('text-teal-700', 'font-bold');
+        b.classList.add('text-[var(--muted-foreground)]');
+      });
+      document.getElementById('nav-' + id).classList.add('text-teal-700', 'font-bold');
+      document.getElementById('nav-' + id).classList.remove('text-[var(--muted-foreground)]');
+      const titles = { inicio: "Início", diluicao: "Diluição", calculos: "Cálculos", normas: "Normas" };
+      document.getElementById('headerPageTitle').textContent = titles[id];
+    }
+
+    let isNight = false;
+    function toggleShift() {
+      isNight = !isNight;
+      document.getElementById('shiftBadge').textContent = isNight ? "Noturno" : "Diurno";
+      document.getElementById('shiftBadge').className = isNight ? "px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-xs font-bold uppercase" : "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase";
+      document.getElementById('shiftTimeText').textContent = isNight ? "19:00 - 07:00" : "07:00 - 19:00";
+      document.getElementById('shiftIcon').textContent = isNight ? "🌙" : "☀️";
+      document.getElementById('shiftLabel').textContent = isNight ? "12h Noite" : "12h Dia";
+    }
+
+    function updateTime() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      let cur = now.getHours() + now.getMinutes() / 60;
+      let elap = (cur >= 7 && cur <= 19) ? (cur - 7) : ((cur >= 19 ? cur - 19 : 24 - 19 + cur));
+      let rem = Math.max(0, 12 - elap);
+      document.getElementById('statTimeRemaining').textContent = `${Math.floor(rem)}h ${Math.floor((rem % 1) * 60)}m`;
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    // Init
+    renderPatients();
+    renderDrugsList();
+  </script>
+</body>
+</html>
